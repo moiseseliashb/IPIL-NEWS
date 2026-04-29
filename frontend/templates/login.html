@@ -7,22 +7,24 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body class="auth-layout page-fade">
-    <div class="auth-box">
-        <h2 class="auth-title">Bem-vindo de volta</h2>
-        <p class="auth-subtitle">Entre para guardar favoritos e continuar a sua leitura.</p>
-        <form id="loginForm">
-            <div class="input-group">
-                <input class="input" type="email" id="email" placeholder="Seu email" autocomplete="email" required>
-            </div>
-            <div class="input-group">
-                <input class="input" type="password" id="senha" placeholder="Sua palavra-passe" autocomplete="current-password" required>
-            </div>
-            <button type="submit" id="login-btn" class="btn btn-fill btn-full">Entrar na conta</button>
-        </form>
-        <p class="auth-footer">
-            Nao tem conta?
-            <a href="/registo-page" class="inline-link js-nav-transition">Registe-se</a>
-        </p>
+    <div>
+        <div class="auth-box">
+            <h2 class="auth-title">Bem-vindo de volta</h2>
+            <p class="auth-subtitle">Entre para guardar favoritos e continuar a sua leitura.</p>
+            <form id="loginForm">
+                <div class="input-group">
+                    <input class="input" type="email" id="email" placeholder="Seu email" autocomplete="email" required>
+                </div>
+                <div class="input-group">
+                    <input class="input" type="password" id="senha" placeholder="Sua palavra-passe" autocomplete="current-password" required>
+                </div>
+                <button type="submit" id="login-btn" class="btn btn-fill btn-full">Entrar na conta</button>
+            </form>
+            <p class="auth-footer">
+                Nao tem conta?
+                <a href="/registo-page" class="inline-link js-nav-transition">Registe-se</a>
+            </p>
+        </div>
     </div>
 
     <div class="overlay-loader" id="overlay-loader"><div class="spinner"></div></div>

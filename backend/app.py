@@ -125,6 +125,12 @@ def pagina_favoritos():
         return redirect('/login-page')
     return render_template('favoritos.html')
 
+@app.route('/perfil')
+def pagina_perfil():
+    if 'user_id' not in session:
+        return redirect('/login-page')
+    return render_template('perfil.html')
+
 @app.route('/api/meus-favoritos')
 def api_meus_favoritos():
     if 'user_id' not in session:
@@ -146,6 +152,33 @@ def api_meus_favoritos():
     # Converte para lista de dicionários para enviar como JSON
     lista_favs = [dict(f) for f in favoritos]
     return jsonify(lista_favs)
+
+@app.route('/api/meu-perfil')
+def api_meu_perfil():
+    if 'user_id' not in session:
+        return jsonify({"erro": "Sem sessao ativa"}), 401
+
+    conn = sqlite3.connect('database/projeto.db')
+    conn.row_factory = sqlite3.Row
+    user = conn.execute(
+        'SELECT id, nome_completo, email FROM usuarios WHERE id = ?',
+        (session['user_id'],)
+    ).fetchone()
+    total_favoritos = conn.execute(
+        'SELECT COUNT(*) AS total FROM favoritos WHERE usuario_id = ?',
+        (session['user_id'],)
+    ).fetchone()
+    conn.close()
+
+    if not user:
+        return jsonify({"erro": "Utilizador nao encontrado"}), 404
+
+    return jsonify({
+        "id": user["id"],
+        "nome": user["nome_completo"],
+        "email": user["email"],
+        "total_favoritos": total_favoritos["total"] if total_favoritos else 0
+    })
 # --- INICIALIZAÇÃO DO SERVIDOR ---
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@
                 <button id="theme-btn" class="theme-toggle" type="button">🌙 Modo Escuro</button>
                 <div class="nav-auth">
                     {% if session.get('user_nome') %}
-                        <span class="user-badge">Ola, {{ session.get('user_nome') }}</span>
+                        <a href="/perfil" class="user-badge js-nav-transition">Ola, {{ session.get('user_nome') }}</a>
                         <a href="/favoritos" class="btn btn-outline js-nav-transition">⭐ Favoritos</a>
                         <button class="btn btn-danger" id="logout-btn" type="button">Sair</button>
                     {% else %}
@@ -26,28 +26,97 @@
         </header>
 
         <section class="search-box">
-            <input type="text" id="search-input" class="input" placeholder="Pesquisar noticias...">
+            <input type="text" id="search-input" class="input" placeholder="Pesquisar noticias, estado e meteorologia...">
             <button id="search-btn" class="btn btn-fill" type="button">Pesquisar</button>
         </section>
 
-        <nav class="category-bar">
-            <button class="cat-btn active" data-category="">Geral</button>
-            <button class="cat-btn" data-category="technology">Tecnologia</button>
-            <button class="cat-btn" data-category="business">Negocios</button>
-            <button class="cat-btn" data-category="health">Saude</button>
-            <button class="cat-btn" data-category="sports">Desporto</button>
-        </nav>
+        <div class="widgets-shell">
+            <aside class="widgets-panel">
+                <div class="weather-card">
+                    <p class="weather-city" id="weather-city">Meteorologia local</p>
+                    <p class="weather-temp" id="weather-temp">--°C</p>
+                    <p class="weather-desc" id="weather-desc">A obter previsao...</p>
+                </div>
+                <div class="market-card">
+                    <h3 class="widget-card-title">Mercado e combustivel</h3>
+                    <div class="market-list" id="market-list">
+                        <div class="market-item">
+                            <div class="market-row"><span>Gasolina (L)</span><strong>--</strong></div>
+                            <div class="market-row"><span>Tendencia</span><span>---</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="metrics-grid">
+                    <div class="metric-tile">
+                        <p class="metric-label">Humidade</p>
+                        <p class="metric-value" id="metric-humidity">--%</p>
+                    </div>
+                    <div class="metric-tile">
+                        <p class="metric-label">Vento</p>
+                        <p class="metric-value" id="metric-wind">-- km/h</p>
+                    </div>
+                    <div class="metric-tile">
+                        <p class="metric-label">Sensacao</p>
+                        <p class="metric-value" id="metric-feel">--°C</p>
+                    </div>
+                    <div class="metric-tile">
+                        <p class="metric-label">Atualizado</p>
+                        <p class="metric-value" id="metric-time">--:--</p>
+                    </div>
+                </div>
+            </aside>
 
-        <main class="news-grid" id="news-container">
-            <p class="status-message">A carregar as noticias...</p>
-        </main>
+            <section class="widgets-feed">
+                <div class="feed-header">
+                    <h2 class="feed-title">Destaques para si</h2>
+                </div>
+                <nav class="category-bar">
+                    <button class="cat-btn active" data-mode="category" data-value="">Top</button>
+                    <button class="cat-btn" data-mode="category" data-value="technology">Tecnologia</button>
+                    <button class="cat-btn" data-mode="category" data-value="business">Economia</button>
+                    <button class="cat-btn" data-mode="category" data-value="sports">Desporto</button>
+                    <button class="cat-btn" data-mode="query" data-value="estado angola governo">Estado</button>
+                    <button class="cat-btn" data-mode="query" data-value="previsao tempo angola">Tempo</button>
+                </nav>
+                <main class="news-grid widgets-news" id="news-container">
+                    <p class="status-message">A carregar as noticias...</p>
+                </main>
+            </section>
+        </div>
     </div>
 
     <div class="overlay-loader" id="overlay-loader"><div class="spinner"></div></div>
+    <div class="summary-modal-overlay" id="summary-modal">
+        <div class="summary-modal">
+            <img id="summary-image" class="summary-media" src="" alt="Imagem da noticia">
+            <div class="summary-content">
+                <div class="summary-meta" id="summary-meta"></div>
+                <h3 class="summary-title" id="summary-title"></h3>
+                <p class="summary-text" id="summary-text"></p>
+            </div>
+            <div class="summary-actions">
+                <a id="summary-link" class="btn btn-outline" target="_blank" rel="noopener noreferrer">Ler artigo completo</a>
+                <button type="button" id="summary-close" class="btn btn-fill">Fechar</button>
+            </div>
+        </div>
+    </div>
     <div class="toast-area" id="toast-area"></div>
+    <footer class="site-footer">
+        <div class="footer-content">
+            <span>Contacto: 944343467 | infokaizen77@gmail.com</span>
+            <span>Trabalho desenvolvido por equipa | IPIL News © 2026</span>
+        </div>
+    </footer>
 
     <script>
         const NEWS_FALLBACK_IMAGE = "https://images.unsplash.com/photo-1504711434969-e33886168f5c?q=80&w=500";
+        const POPULAR_SEARCHES = [
+            "noticias de angola hoje",
+            "previsao do tempo em luanda",
+            "estado da economia angola",
+            "gasolina preco atualizado",
+            "desporto internacional destaques"
+        ];
 
         function escapeText(value) {
             return String(value || "")
@@ -65,6 +134,123 @@
             toast.textContent = message;
             area.appendChild(toast);
             setTimeout(() => toast.remove(), 3600);
+        }
+
+        function getWeatherDescription(code) {
+            const map = {
+                0: "Ceu limpo",
+                1: "Predominantemente limpo",
+                2: "Parcialmente nublado",
+                3: "Nublado",
+                45: "Nevoeiro",
+                48: "Nevoeiro gelado",
+                51: "Chuvisco fraco",
+                53: "Chuvisco moderado",
+                55: "Chuvisco intenso",
+                61: "Chuva fraca",
+                63: "Chuva moderada",
+                65: "Chuva forte",
+                71: "Neve fraca",
+                73: "Neve moderada",
+                75: "Neve forte",
+                80: "Aguaceiros fracos",
+                81: "Aguaceiros moderados",
+                82: "Aguaceiros fortes",
+                95: "Trovoada"
+            };
+            return map[code] || "Condicao variavel";
+        }
+
+        async function carregarMeteorologia(lat = -8.8368, lon = 13.2343, city = "Luanda") {
+            try {
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto`;
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error("Nao foi possivel obter dados meteorologicos.");
+                }
+                const data = await response.json();
+                const current = data.current || {};
+                document.getElementById("weather-city").textContent = `Meteorologia em ${city}`;
+                document.getElementById("weather-temp").textContent = `${Math.round(current.temperature_2m || 0)}°C`;
+                document.getElementById("weather-desc").textContent = getWeatherDescription(current.weather_code);
+                document.getElementById("metric-humidity").textContent = `${current.relative_humidity_2m || "--"}%`;
+                document.getElementById("metric-wind").textContent = `${Math.round(current.wind_speed_10m || 0)} km/h`;
+                document.getElementById("metric-feel").textContent = `${Math.round(current.apparent_temperature || 0)}°C`;
+                const now = new Date();
+                document.getElementById("metric-time").textContent = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+            } catch (error) {
+                document.getElementById("weather-desc").textContent = "Sem previsao no momento.";
+            }
+        }
+
+        function initWeatherWidget() {
+            if (!navigator.geolocation) {
+                carregarMeteorologia();
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (position) => carregarMeteorologia(position.coords.latitude, position.coords.longitude, "sua regiao"),
+                () => carregarMeteorologia()
+            );
+        }
+
+        function formatCurrency(value) {
+            return new Intl.NumberFormat("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 2 }).format(value);
+        }
+
+        function renderMarketWidget() {
+            const metrics = [
+                { name: "Gasolina (L)", value: 640 + Math.random() * 18, trend: Math.random() > 0.5 ? "up" : "down" },
+                { name: "Diesel (L)", value: 520 + Math.random() * 16, trend: Math.random() > 0.5 ? "up" : "down" },
+                { name: "Cabaz basico", value: 45600 + Math.random() * 1200, trend: Math.random() > 0.5 ? "up" : "down" }
+            ];
+            const list = document.getElementById("market-list");
+            list.innerHTML = metrics.map((item) => `
+                <div class="market-item">
+                    <div class="market-row"><span>${escapeText(item.name)}</span><strong>${formatCurrency(item.value)}</strong></div>
+                    <div class="market-row">
+                        <span>Tendencia diaria</span>
+                        <span class="${item.trend === "up" ? "market-up" : "market-down"}">
+                            ${item.trend === "up" ? "▲ subida" : "▼ descida"}
+                        </span>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function initSearchTypewriter() {
+            const input = document.getElementById("search-input");
+            if (!input) {
+                return;
+            }
+            let phraseIndex = 0;
+            let charIndex = 0;
+            let deleting = false;
+            const tick = () => {
+                if (document.activeElement === input && input.value) {
+                    setTimeout(tick, 900);
+                    return;
+                }
+                const phrase = POPULAR_SEARCHES[phraseIndex];
+                if (!deleting) {
+                    charIndex += 1;
+                    input.placeholder = phrase.slice(0, charIndex);
+                    if (charIndex >= phrase.length) {
+                        deleting = true;
+                        setTimeout(tick, 1400);
+                        return;
+                    }
+                } else {
+                    charIndex -= 1;
+                    input.placeholder = phrase.slice(0, charIndex);
+                    if (charIndex <= 0) {
+                        deleting = false;
+                        phraseIndex = (phraseIndex + 1) % POPULAR_SEARCHES.length;
+                    }
+                }
+                setTimeout(tick, deleting ? 40 : 70);
+            };
+            tick();
         }
 
         function setGlobalLoading(show) {
@@ -101,18 +287,40 @@
             container.innerHTML = `<p class="status-message ${isError ? "error" : ""}">${escapeText(text)}</p>`;
         }
 
+        function renderSkeletons(count = 6) {
+            const container = document.getElementById("news-container");
+            container.innerHTML = Array.from({ length: count })
+                .map(() => `
+                    <article class="skeleton-card">
+                        <div class="skeleton-image"></div>
+                        <div class="skeleton-body">
+                            <div class="skeleton-line"></div>
+                            <div class="skeleton-line"></div>
+                            <div class="skeleton-line short"></div>
+                        </div>
+                    </article>
+                `)
+                .join("");
+        }
+
         function buildCard(news) {
             const title = escapeText(news.titulo || "Sem titulo");
             const source = escapeText(news.fonte || "Fonte desconhecida");
             const description = escapeText(news.descricao || "Sem descricao disponivel.");
             const url = escapeText(news.url || "#");
             const image = escapeText(news.imagem || NEWS_FALLBACK_IMAGE);
-            const resumeSource = JSON.stringify(news.descricao || "");
-            const favPayload = JSON.stringify({
+            const summaryPayload = encodeURIComponent(JSON.stringify({
+                titulo: news.titulo || "Sem titulo",
+                descricao: news.descricao || "",
+                fonte: news.fonte || "Fonte desconhecida",
+                imagem: news.imagem || NEWS_FALLBACK_IMAGE,
+                url: news.url || "#"
+            }));
+            const favPayload = encodeURIComponent(JSON.stringify({
                 titulo: news.titulo || "Sem titulo",
                 url: news.url || "#",
                 imagem: news.imagem || NEWS_FALLBACK_IMAGE
-            });
+            }));
 
             return `
                 <article class="card">
@@ -122,15 +330,30 @@
                         <p class="card-text">${description}</p>
                         <div class="card-actions">
                             <a href="${url}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Ler artigo</a>
-                            <button type="button" class="btn btn-ghost" onclick='obterResumo(${resumeSource})'>Resumir IA</button>
+                            <button type="button" class="btn btn-ghost js-summary-btn" data-summary="${summaryPayload}">Resumir IA</button>
                         </div>
                     </div>
                     <div class="card-footer">
                         <span>${source}</span>
-                        <button class="btn-fav" type="button" onclick='favoritar(${favPayload})' title="Guardar favorito">★</button>
+                        <button class="btn-fav js-fav-btn" type="button" data-fav="${favPayload}" title="Guardar favorito">★</button>
                     </div>
                 </article>
             `;
+        }
+
+        function attachCardEvents() {
+            document.querySelectorAll(".js-summary-btn").forEach((button) => {
+                button.addEventListener("click", () => {
+                    const payload = JSON.parse(decodeURIComponent(button.dataset.summary || ""));
+                    obterResumo(payload);
+                });
+            });
+            document.querySelectorAll(".js-fav-btn").forEach((button) => {
+                button.addEventListener("click", () => {
+                    const payload = JSON.parse(decodeURIComponent(button.dataset.fav || ""));
+                    favoritar(payload, button);
+                });
+            });
         }
 
         function renderizarNoticias(noticias) {
@@ -140,10 +363,11 @@
                 return;
             }
             container.innerHTML = noticias.map(buildCard).join("");
+            attachCardEvents();
         }
 
         async function carregarNoticias(categoria = "") {
-            statusMessage("A procurar as melhores noticias para si...");
+            renderSkeletons();
             try {
                 const response = await fetch(`/api/news?category=${encodeURIComponent(categoria)}`);
                 if (!response.ok) {
@@ -156,6 +380,20 @@
             }
         }
 
+        async function carregarNoticiasPorTema(query) {
+            renderSkeletons(4);
+            try {
+                const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+                if (!response.ok) {
+                    throw new Error("Falha ao carregar noticias por tema.");
+                }
+                const noticias = await response.json();
+                renderizarNoticias(noticias);
+            } catch (error) {
+                statusMessage("Nao foi possivel carregar noticias para este tema.", true);
+            }
+        }
+
         async function executarPesquisa() {
             const searchBtn = document.getElementById("search-btn");
             const query = document.getElementById("search-input").value.trim();
@@ -165,7 +403,7 @@
             }
 
             setButtonLoading(searchBtn, true);
-            statusMessage(`A pesquisar por "${query}"...`);
+            renderSkeletons(4);
             try {
                 const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
                 if (!response.ok) {
@@ -182,7 +420,7 @@
             }
         }
 
-        async function favoritar(payload) {
+        async function favoritar(payload, triggerButton) {
             try {
                 const response = await fetch("/api/favoritar", {
                     method: "POST",
@@ -193,13 +431,31 @@
                 if (!response.ok) {
                     throw new Error(resultado.erro || "Nao foi possivel guardar nos favoritos.");
                 }
+                if (triggerButton) {
+                    triggerButton.classList.add("active");
+                    setTimeout(() => triggerButton.classList.remove("active"), 380);
+                }
                 showToast(resultado.mensagem || "Adicionado aos favoritos.", "success");
             } catch (error) {
                 showToast(error.message, "error");
             }
         }
 
-        async function obterResumo(texto) {
+        function openSummaryModal(payload, resumo) {
+            document.getElementById("summary-image").src = payload.imagem || NEWS_FALLBACK_IMAGE;
+            document.getElementById("summary-meta").textContent = payload.fonte || "Fonte desconhecida";
+            document.getElementById("summary-title").textContent = payload.titulo || "Resumo da noticia";
+            document.getElementById("summary-text").textContent = resumo || "Sem resumo disponivel.";
+            document.getElementById("summary-link").href = payload.url || "#";
+            document.getElementById("summary-modal").classList.add("show");
+        }
+
+        function closeSummaryModal() {
+            document.getElementById("summary-modal").classList.remove("show");
+        }
+
+        async function obterResumo(payload) {
+            const texto = payload.descricao;
             if (!texto || texto === "Sem descricao disponivel.") {
                 showToast("Nao ha texto suficiente para resumir.", "info");
                 return;
@@ -215,7 +471,7 @@
                 if (!response.ok) {
                     throw new Error("Erro no resumo inteligente.");
                 }
-                showToast(data.resumo || "Resumo processado.", "success");
+                openSummaryModal(payload, data.resumo);
             } catch (error) {
                 showToast("Erro ao processar resumo.", "error");
             } finally {
@@ -246,7 +502,13 @@
                 button.addEventListener("click", () => {
                     document.querySelectorAll(".cat-btn").forEach((b) => b.classList.remove("active"));
                     button.classList.add("active");
-                    carregarNoticias(button.dataset.category || "");
+                    const mode = button.dataset.mode || "category";
+                    const value = button.dataset.value || "";
+                    if (mode === "query") {
+                        carregarNoticiasPorTema(value);
+                    } else {
+                        carregarNoticias(value);
+                    }
                 });
             });
         }
@@ -266,12 +528,26 @@
 
         window.addEventListener("DOMContentLoaded", () => {
             initTheme();
+            initWeatherWidget();
+            renderMarketWidget();
+            initSearchTypewriter();
             initCategoryFilters();
             initPageTransitions();
+            document.getElementById("summary-close").addEventListener("click", closeSummaryModal);
+            document.getElementById("summary-modal").addEventListener("click", (event) => {
+                if (event.target.id === "summary-modal") {
+                    closeSummaryModal();
+                }
+            });
             document.getElementById("search-btn").addEventListener("click", executarPesquisa);
             document.getElementById("search-input").addEventListener("keydown", (event) => {
                 if (event.key === "Enter") {
                     executarPesquisa();
+                }
+            });
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape") {
+                    closeSummaryModal();
                 }
             });
             const logoutBtn = document.getElementById("logout-btn");

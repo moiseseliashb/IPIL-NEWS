@@ -7,22 +7,24 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body class="auth-layout page-fade">
-    <div class="auth-box">
-        <h2 class="auth-title">Criar conta</h2>
-        <p class="auth-subtitle">Registe-se para guardar favoritos e aceder ao historico.</p>
-        <form id="registoForm">
-            <div class="input-group">
-                <input class="input" type="text" id="nome" placeholder="Nome completo" autocomplete="name" required>
-            </div>
-            <div class="input-group">
-                <input class="input" type="email" id="email" placeholder="Email" autocomplete="email" required>
-            </div>
-            <div class="input-group">
-                <input class="input" type="password" id="senha" placeholder="Palavra-passe" autocomplete="new-password" required>
-            </div>
-            <button type="submit" id="register-btn" class="btn btn-fill btn-full">Registar conta</button>
-        </form>
-        <p class="auth-footer">Ja tem conta? <a href="/login-page" class="inline-link js-nav-transition">Faca login aqui</a></p>
+    <div>
+        <div class="auth-box">
+            <h2 class="auth-title">Criar conta</h2>
+            <p class="auth-subtitle">Registe-se para guardar favoritos e aceder ao historico.</p>
+            <form id="registoForm">
+                <div class="input-group">
+                    <input class="input" type="text" id="nome" placeholder="Nome completo" autocomplete="name" required>
+                </div>
+                <div class="input-group">
+                    <input class="input" type="email" id="email" placeholder="Email" autocomplete="email" required>
+                </div>
+                <div class="input-group">
+                    <input class="input" type="password" id="senha" placeholder="Palavra-passe" autocomplete="new-password" required>
+                </div>
+                <button type="submit" id="register-btn" class="btn btn-fill btn-full">Registar conta</button>
+            </form>
+            <p class="auth-footer">Ja tem conta? <a href="/login-page" class="inline-link js-nav-transition">Faca login aqui</a></p>
+        </div>
     </div>
 
     <div class="overlay-loader" id="overlay-loader"><div class="spinner"></div></div>

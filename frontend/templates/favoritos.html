@@ -21,6 +21,12 @@
     </div>
 
     <div class="toast-area" id="toast-area"></div>
+    <footer class="site-footer">
+        <div class="footer-content">
+            <span>Contacto: 944343467 | infokaizen77@gmail.com</span>
+            <span>Trabalho desenvolvido por equipa | IPIL News © 2026</span>
+        </div>
+    </footer>
 
     <script>
         function showToast(message, type = "info") {
@@ -63,6 +69,18 @@
 
         async function carregarFavoritos() {
             const container = document.getElementById("favorites-container");
+            container.innerHTML = Array.from({ length: 4 })
+                .map(() => `
+                    <article class="skeleton-card">
+                        <div class="skeleton-image"></div>
+                        <div class="skeleton-body">
+                            <div class="skeleton-line"></div>
+                            <div class="skeleton-line"></div>
+                            <div class="skeleton-line short"></div>
+                        </div>
+                    </article>
+                `)
+                .join("");
             try {
                 const response = await fetch("/api/meus-favoritos");
                 if (!response.ok) {

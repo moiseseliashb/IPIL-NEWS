@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Perfil - IPIL News</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-fade">
+    <div class="profile-wrap">
+        <header>
+            <div class="logo">IPIL <span class="logo-accent">Perfil</span></div>
+            <nav class="nav-auth">
+                <a href="/" class="btn btn-outline js-nav-transition">Voltar ao painel</a>
+                <a href="/favoritos" class="btn btn-fill js-nav-transition">Ver favoritos</a>
+            </nav>
+        </header>
+
+        <section class="auth-box" style="max-width: 100%;">
+            <h2 class="auth-title">Informacoes do utilizador</h2>
+            <p class="auth-subtitle">Dados da sua conta e atividade recente.</p>
+            <div class="profile-grid">
+                <div class="profile-tile">
+                    <p class="profile-label">Nome completo</p>
+                    <p class="profile-value" id="perfil-nome">--</p>
+                </div>
+                <div class="profile-tile">
+                    <p class="profile-label">Email</p>
+                    <p class="profile-value" id="perfil-email">--</p>
+                </div>
+                <div class="profile-tile">
+                    <p class="profile-label">ID da conta</p>
+                    <p class="profile-value" id="perfil-id">--</p>
+                </div>
+                <div class="profile-tile">
+                    <p class="profile-label">Noticias favoritas</p>
+                    <p class="profile-value" id="perfil-favoritos">--</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="toast-area" id="toast-area"></div>
+
+    <script>
+        function showToast(message, type = "info") {
+            const area = document.getElementById("toast-area");
+            const toast = document.createElement("div");
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            area.appendChild(toast);
+            setTimeout(() => toast.remove(), 3200);
+        }
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem("theme");
+            if (savedTheme) {
+                document.documentElement.setAttribute("data-theme", savedTheme);
+            }
+        }
+
+        function initPageTransitions() {
+            document.querySelectorAll(".js-nav-transition").forEach((link) => {
+                link.addEventListener("click", (event) => {
+                    event.preventDefault();
+                    document.body.classList.add("page-exit");
+                    const href = link.getAttribute("href");
+                    setTimeout(() => {
+                        window.location.href = href;
+                    }, 220);
+                });
+            });
+        }
+
+        async function carregarPerfil() {
+            try {
+                const response = await fetch("/api/meu-perfil");
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.erro || "Nao foi possivel carregar o perfil.");
+                }
+                document.getElementById("perfil-nome").textContent = data.nome || "--";
+                document.getElementById("perfil-email").textContent = data.email || "--";
+                document.getElementById("perfil-id").textContent = data.id || "--";
+                document.getElementById("perfil-favoritos").textContent = data.total_favoritos ?? "--";
+            } catch (error) {
+                showToast(error.message, "error");
+            }
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            initTheme();
+            initPageTransitions();
+            carregarPerfil();
+        });
+    </script>
+</body>
+</html>
