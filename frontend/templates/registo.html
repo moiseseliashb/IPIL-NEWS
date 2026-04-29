@@ -2,37 +2,108 @@
 <html lang="pt">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registo - IPIL News</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
-    <div class="container">
-        <h2>Criar Conta</h2>
+<body class="auth-layout page-fade">
+    <div class="auth-box">
+        <h2 class="auth-title">Criar conta</h2>
+        <p class="auth-subtitle">Registe-se para guardar favoritos e aceder ao historico.</p>
         <form id="registoForm">
-            <input type="text" id="nome" placeholder="Nome Completo" required><br><br>
-            <input type="email" id="email" placeholder="Email" required><br><br>
-            <input type="password" id="senha" placeholder="Palavra-passe" required><br><br>
-            <button type="submit">Registar</button>
+            <div class="input-group">
+                <input class="input" type="text" id="nome" placeholder="Nome completo" autocomplete="name" required>
+            </div>
+            <div class="input-group">
+                <input class="input" type="email" id="email" placeholder="Email" autocomplete="email" required>
+            </div>
+            <div class="input-group">
+                <input class="input" type="password" id="senha" placeholder="Palavra-passe" autocomplete="new-password" required>
+            </div>
+            <button type="submit" id="register-btn" class="btn btn-fill btn-full">Registar conta</button>
         </form>
-        <p>Já tem conta? <a href="/login-page">Faça login aqui</a></p>
+        <p class="auth-footer">Ja tem conta? <a href="/login-page" class="inline-link js-nav-transition">Faca login aqui</a></p>
     </div>
 
+    <div class="overlay-loader" id="overlay-loader"><div class="spinner"></div></div>
+    <div class="toast-area" id="toast-area"></div>
+
     <script>
-        document.getElementById('registoForm').onsubmit = async (e) => {
-            e.preventDefault();
-            const response = await fetch('/register', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({
-                    nome: document.getElementById('nome').value,
-                    email: document.getElementById('email').value,
-                    senha: document.getElementById('senha').value
-                })
+        function showToast(message, type = "info") {
+            const area = document.getElementById("toast-area");
+            const toast = document.createElement("div");
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            area.appendChild(toast);
+            setTimeout(() => toast.remove(), 3200);
+        }
+
+        function setButtonLoading(button, isLoading) {
+            button.classList.toggle("is-loading", isLoading);
+            button.disabled = isLoading;
+        }
+
+        function setGlobalLoading(show) {
+            document.getElementById("overlay-loader").classList.toggle("show", show);
+        }
+
+        function initPageTransitions() {
+            document.querySelectorAll(".js-nav-transition").forEach((link) => {
+                link.addEventListener("click", (event) => {
+                    event.preventDefault();
+                    document.body.classList.add("page-exit");
+                    const href = link.getAttribute("href");
+                    setTimeout(() => {
+                        window.location.href = href;
+                    }, 220);
+                });
             });
-            const res = await response.json();
-            alert(res.mensagem || res.erro);
-            if (response.ok) window.location.href = '/login-page';
-        };
+        }
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem("theme");
+            if (savedTheme) {
+                document.documentElement.setAttribute("data-theme", savedTheme);
+            }
+        }
+
+        document.getElementById("registoForm").addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const registerBtn = document.getElementById("register-btn");
+            setButtonLoading(registerBtn, true);
+            setGlobalLoading(true);
+
+            try {
+                const response = await fetch("/register", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        nome: document.getElementById("nome").value.trim(),
+                        email: document.getElementById("email").value.trim(),
+                        senha: document.getElementById("senha").value
+                    })
+                });
+
+                const body = await response.json();
+                if (!response.ok) {
+                    throw new Error(body.erro || "Nao foi possivel concluir o registo.");
+                }
+                showToast(body.mensagem || "Conta criada com sucesso!", "success");
+                setTimeout(() => {
+                    window.location.href = "/login-page";
+                }, 500);
+            } catch (error) {
+                showToast(error.message, "error");
+                setButtonLoading(registerBtn, false);
+                setGlobalLoading(false);
+            }
+        });
+
+        window.addEventListener("DOMContentLoaded", () => {
+            initTheme();
+            initPageTransitions();
+        });
     </script>
 </body>
 </html>
