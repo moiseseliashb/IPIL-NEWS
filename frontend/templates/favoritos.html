@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>Meus Favoritos - IPIL News</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">IPIL News | Favoritos</div>
+            <nav class="nav-auth">
+                <a href="/" class="btn btn-outline">Voltar às Notícias</a>
+            </nav>
+        </header>
+
+        <main class="news-grid" id="favorites-container">
+            </main>
+    </div>
+
+    <script>
+        async function carregarFavoritos() {
+            const container = document.getElementById('favorites-container');
+            const response = await fetch('/api/meus-favoritos');
+            const favoritos = await response.json();
+
+            if (favoritos.length === 0) {
+                container.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">Ainda não guardou nenhum artigo.</p>';
+                return;
+            }
+
+            container.innerHTML = favoritos.map(f => `
+                <article class="card">
+                    <img src="${f.url_imagem || 'https://via.placeholder.com/300x200'}" alt="News">
+                    <div class="card-body">
+                        <h3 class="card-title">${f.titulo}</h3>
+                        <a href="${f.url}" target="_blank" class="btn-outline" style="display:inline-block; margin-top:10px; padding:5px 10px; text-decoration:none; border-radius:4px; font-size:0.8rem;">Ler Artigo</a>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        window.onload = carregarFavoritos;
+    </script>
+</body>
+</html>

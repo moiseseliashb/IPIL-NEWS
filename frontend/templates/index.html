@@ -3,49 +3,167 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IPIL News Agregator</title>
+    <title>IPIL Agregador de Notícias</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>Notícias Inteligentes</h1>
-            <nav>
-                <button onclick="carregarNoticias('technology')">Tecnologia</button>
-                <button onclick="carregarNoticias('sports')">Desporto</button>
-                <button onclick="carregarNoticias('business')">Negócios</button>
-                <button onclick="logout()">Sair</button>
-            </nav>
+            <div class="logo">IPIL News</div>
+            <div class="nav-auth" id="auth-section">
+                <a href="/favoritos" class="btn btn-outline">⭐ Meus Favoritos</a>
+                <a href="/login-page" class="btn btn-outline">Entrar</a>
+                <a href="/registo-page" class="btn btn-fill">Criar Conta</a>
+            </div>
         </header>
+        <div class="search-box" style="margin-bottom: 20px; display: flex; gap: 10px;">
+            <input type="text" id="search-input" placeholder="Pesquisar notícias..." 
+                style="flex: 1; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);">
+            <button onclick="executarPesquisa()" class="btn btn-fill">Pesquisar</button>
+        </div>
 
-        <main id="news-container" class="news-grid">
-            <p>A carregar notícias...</p>
-        </main>
+        <div class="category-bar">
+            <button class="cat-btn active" onclick="filtrar(this, '')">Geral</button>
+            <button class="cat-btn" onclick="filtrar(this, 'technology')">Tecnologia</button>
+            <button class="cat-btn" onclick="filtrar(this, 'business')">Negócios</button>
+            <button class="cat-btn" onclick="filtrar(this, 'health')">Saúde</button>
+            <button class="cat-btn" onclick="filtrar(this, 'sports')">Desporto</button>
+        </div>
+
+        <main class="news-grid" id="news-container">
+            </main>
     </div>
 
     <script>
-        async function carregarNoticias(categoria = '') {
+    // 1. Carregar Notícias ao Iniciar ou Filtrar
+    async function carregarNoticias(categoria = '') {
+        const container = document.getElementById('news-container');
+        container.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">A procurar as melhores notícias para si...</p>';
+        
+        try {
             const response = await fetch(`/api/news?category=${categoria}`);
             const noticias = await response.json();
             
-            const container = document.getElementById('news-container');
+            if (!noticias || noticias.length === 0) {
+                container.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">Nenhuma notícia encontrada no momento.</p>';
+                return;
+            }
+
             container.innerHTML = noticias.map(n => `
-                <div class="card">
-                    <img src="${n.imagem || 'https://via.placeholder.com/300x200'}" alt="Imagem">
-                    <div class="card-content">
-                        <div class="card-title">${n.titulo}</div>
-                        <p>${n.descricao || 'Sem descrição disponível.'}</p>
-                        <div class="card-meta">
-                            <span>${n.fonte}</span> • <span>${new Date(n.data).toLocaleDateString()}</span>
+                <article class="card">
+                    <img src="${n.imagem || 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?q=80&w=500'}" alt="News">
+                    <div class="card-body">
+                        <h3 class="card-title">${n.titulo}</h3>
+                        <p class="card-text">${n.descricao || 'Sem descrição disponível.'}</p>
+                        
+                        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                            <a href="${n.url}" target="_blank" style="font-size: 0.85rem; color: var(--primary); text-decoration: none; font-weight: bold;">Ler artigo</a>
+                            
+                            <button onclick="obterResumo('${(n.descricao || '').replace(/'/g, "\\'")}')" 
+                                    style="background:none; border:1px solid var(--primary); color:var(--primary); cursor:pointer; border-radius:4px; font-size:0.7rem; padding:2px 8px;">
+                                ✨ Resumir IA
+                            </button>
                         </div>
-                        <button onclick="favoritar('${n.url}')">⭐ Favorito</button>
                     </div>
-                </div>
+                    <div class="card-footer">
+                        <span>${n.fonte}</span>
+                        <button class="btn-fav" onclick="favoritar('${n.titulo.replace(/'/g, "\\'")}', '${n.url}', '${n.imagem}')" title="Guardar Favorito">★</button>
+                    </div>
+                </article>
             `).join('');
+        } catch (err) {
+            container.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: red;">Erro ao ligar ao servidor.</p>';
+        }
+    }
+
+    // 2. Lógica para o Filtro de Categorias
+    function filtrar(btn, categoria) {
+        document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        carregarNoticias(categoria);
+    }
+
+    // 3. Lógica de Favoritos (Persistência no SQLite)
+    async function favoritar(titulo, url, imagem) {
+        const response = await fetch('/api/favoritar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ titulo, url, imagem })
+        });
+
+        const resultado = await response.json();
+        if (response.ok) {
+            alert("Sucesso: " + resultado.mensagem);
+        } else {
+            alert("Aviso: " + (resultado.erro || "Precisa de fazer login para guardar favoritos."));
+        }
+    }
+
+    // 4. Lógica de Resumo Inteligente (Passo 6)
+    async function obterResumo(texto) {
+        if (!texto || texto === 'Sem descrição disponível.') {
+            alert("Não há texto suficiente para processar um resumo.");
+            return;
         }
 
-        // Carrega notícias ao abrir a página
-        carregarNoticias();
-    </script>
+        try {
+            const response = await fetch('/api/resumir', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ texto: texto })
+            });
+            const data = await response.json();
+            alert(data.resumo);
+        } catch (err) {
+            alert("Erro ao processar o resumo inteligente.");
+        }
+    }
+    async function executarPesquisa() {
+        const query = document.getElementById('search-input').value;
+        if (!query) return;
+
+        const container = document.getElementById('news-container');
+        container.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">A pesquisar por "' + query + '"...</p>';
+
+        try {
+            const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+            const noticias = await response.json();
+            
+            // Reutilizamos a lógica de exibição (pode copiar a lógica do map do carregarNoticias)
+            renderizarNoticias(noticias);
+        } catch (err) {
+            alert("Erro ao realizar pesquisa.");
+        }
+    }
+
+    // Pequena refatoração: coloque a lógica de gerar o HTML numa função separada
+    function renderizarNoticias(noticias) {
+        const container = document.getElementById('news-container');
+        if (noticias.length === 0) {
+            container.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">Nada encontrado.</p>';
+            return;
+        }
+        container.innerHTML = noticias.map(n => `
+            <article class="card">
+                <img src="${n.imagem || 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?q=80&w=500'}" alt="News">
+                <div class="card-body">
+                    <h3 class="card-title">${n.titulo}</h3>
+                    <p class="card-text">${n.descricao || 'Sem descrição.'}</p>
+                    <div style="display: flex; gap: 10px;">
+                        <a href="${n.url}" target="_blank" style="font-size: 0.85rem; color: var(--primary); text-decoration: none; font-weight: bold;">Ler artigo</a>
+                        <button onclick="obterResumo('${(n.descricao || '').replace(/'/g, "\\'")}')" style="background:none; border:1px solid var(--primary); color:var(--primary); cursor:pointer; border-radius:4px; font-size:0.7rem; padding:2px 8px;">✨ Resumir</button>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <span>${n.fonte}</span>
+                    <button class="btn-fav" onclick="favoritar('${n.titulo.replace(/'/g, "\\'")}', '${n.url}', '${n.imagem}')">★</button>
+                </div>
+            </article>
+        `).join('');
+    }
+
+    // Inicialização
+    window.onload = () => carregarNoticias();
+</script>
 </body>
 </html>

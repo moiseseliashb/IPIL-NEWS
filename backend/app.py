@@ -4,6 +4,9 @@ from flask import Flask, request, jsonify, session
 from auth import registrar_utilizador, verificar_login, bcrypt
 from flask import render_template
 from news_api import get_news
+from utils.ai_features import gerar_resumo
+from flask import redirect, url_for
+from news_api import search_news # Certifique-se de importar a nova função
 
 app = app = Flask(__name__, 
             template_folder='../frontend/templates', 
@@ -23,6 +26,15 @@ def api_news():
     noticias = get_news(categoria)
     return jsonify(noticias)
 
+
+@app.route('/login-page')
+def login_page():
+    return render_template('login.html')
+
+@app.route('/registo-page')
+def registo_page():
+    return render_template('registo.html')
+
 def init_db():
     # Garante que a pasta database existe
     if not os.path.exists('database'):
@@ -39,6 +51,15 @@ def init_db():
         conn.close()
 
 # --- ROTAS DE AUTENTICAÇÃO ---
+
+
+@app.route('/api/search')
+def api_search():
+    query = request.args.get('q')
+    if not query:
+        return jsonify([])
+    noticias = search_news(query)
+    return jsonify(noticias)
 
 @app.route('/register', methods=['POST'])
 def register():
@@ -66,6 +87,65 @@ def logout():
     session.clear()
     return jsonify({"mensagem": "Sessão terminada"}), 200
 
+
+@app.route('/api/favoritar', methods=['POST'])
+def favoritar():
+    if 'user_id' not in session:
+        return jsonify({"erro": "Precisa estar logado para favoritar"}), 401
+    
+    data = request.json
+    user_id = session['user_id']
+    
+    conn = sqlite3.connect('database/projeto.db')
+    try:
+        conn.execute(
+            'INSERT INTO favoritos (usuario_id, titulo, url, url_imagem) VALUES (?, ?, ?, ?)',
+            (user_id, data['titulo'], data['url'], data['imagem'])
+        )
+        conn.commit()
+        return jsonify({"mensagem": "Adicionado aos favoritos!"}), 201
+    except Exception as e:
+        return jsonify({"erro": str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/resumir', methods=['POST'])
+def resumir():
+    data = request.json
+    texto_original = data.get('texto', '')
+    resumo = gerar_resumo(texto_original)
+    return jsonify({"resumo": resumo})
+
+
+
+@app.route('/favoritos')
+def pagina_favoritos():
+    if 'user_id' not in session:
+        return redirect('/login-page')
+    return render_template('favoritos.html')
+
+@app.route('/api/meus-favoritos')
+def api_meus_favoritos():
+    if 'user_id' not in session:
+        return jsonify([]), 401
+    
+    user_id = session['user_id']
+    conn = sqlite3.connect('database/projeto.db')
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    
+    # Busca os favoritos do utilizador logado
+    favoritos = cursor.execute(
+        'SELECT id, titulo, url, url_imagem FROM favoritos WHERE usuario_id = ?', 
+        (user_id,)
+    ).fetchall()
+    
+    conn.close()
+    
+    # Converte para lista de dicionários para enviar como JSON
+    lista_favs = [dict(f) for f in favoritos]
+    return jsonify(lista_favs)
 # --- INICIALIZAÇÃO DO SERVIDOR ---
 
 if __name__ == "__main__":
