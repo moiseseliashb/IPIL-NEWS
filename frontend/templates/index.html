@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPIL News Agregator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Notícias Inteligentes</h1>
+            <nav>
+                <button onclick="carregarNoticias('technology')">Tecnologia</button>
+                <button onclick="carregarNoticias('sports')">Desporto</button>
+                <button onclick="carregarNoticias('business')">Negócios</button>
+                <button onclick="logout()">Sair</button>
+            </nav>
+        </header>
+
+        <main id="news-container" class="news-grid">
+            <p>A carregar notícias...</p>
+        </main>
+    </div>
+
+    <script>
+        async function carregarNoticias(categoria = '') {
+            const response = await fetch(`/api/news?category=${categoria}`);
+            const noticias = await response.json();
+            
+            const container = document.getElementById('news-container');
+            container.innerHTML = noticias.map(n => `
+                <div class="card">
+                    <img src="${n.imagem || 'https://via.placeholder.com/300x200'}" alt="Imagem">
+                    <div class="card-content">
+                        <div class="card-title">${n.titulo}</div>
+                        <p>${n.descricao || 'Sem descrição disponível.'}</p>
+                        <div class="card-meta">
+                            <span>${n.fonte}</span> • <span>${new Date(n.data).toLocaleDateString()}</span>
+                        </div>
+                        <button onclick="favoritar('${n.url}')">⭐ Favorito</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Carrega notícias ao abrir a página
+        carregarNoticias();
+    </script>
+</body>
+</html>
